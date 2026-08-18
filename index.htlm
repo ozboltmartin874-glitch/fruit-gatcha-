@@ -1,0 +1,245 @@
+const express = require("express");
+const bcrypt = require("bcrypt");
+const fs = require("fs");
+
+const app = express();
+
+app.use(express.json());
+app.use(express.static("public"));
+
+const FILE = "users.json";
+
+if (!fs.existsSync(FILE)) {
+    fs.writeFileSync(FILE, "{}");
+}
+
+function getUsers() {
+    return JSON.parse(fs.readFileSync(FILE, "utf8"));
+}
+
+function saveUsers(users) {
+    fs.writeFileSync(FILE, JSON.stringify(users, null, 2));
+}
+
+app.post("/register", async (req, res) => {
+    const { username, password } = req.body;
+
+    if (!username || !password) {
+        return res.json({ success: false, message: "Missing information" });
+    }
+
+    const users = getUsers();
+
+    if (users[username]) {
+        return res.json({ success: false, message: "Username already exists" });
+    }
+
+    const hash = await bcrypt.hash(password, 12);
+
+    users[username] = {
+        passwordHash: hash
+    };
+
+    saveUsers(users);
+
+    res.json({
+        success: true,
+        message: "Account created!"
+    });
+});
+
+app.post("/login", async (req, res) => {
+    const { username, password } = req.body;
+
+    const users = getUsers();
+
+    if (!users[username]) {
+        return res.json({
+            success: false,
+            message: "Wrong username or password"
+        });
+    }
+
+    const correct = await bcrypt.compare(
+        password,
+        users[username].passwordHash
+    );
+
+    if (!correct) {
+        return res.json({
+            success: false,
+            message: "Wrong username or password"
+        });
+    }
+
+    res.json({
+        success: true,
+        message: "Login successful!"
+    });
+});
+
+app.listen(3000, () => {
+    console.log("Website running at http://localhost:3000");
+});
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fruit Generator</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg, #101020, #25105c, #061b3a);
+    color: white;
+    text-align: center;
+}
+
+.container {
+    width: 90%;
+    max-width: 500px;
+    padding: 35px;
+    border-radius: 25px;
+    background: rgba(0,0,0,.55);
+    box-shadow: 0 0 40px rgba(100,50,255,.5);
+}
+
+h1 {
+    font-size: 42px;
+    margin-bottom: 10px;
+}
+
+.subtitle {
+    color: #bbb;
+    margin-bottom: 30px;
+}
+
+button {
+    border: 0;
+    padding: 18px 35px;
+    border-radius: 15px;
+    font-size: 20px;
+    font-weight: bold;
+    cursor: pointer;
+    background: #ffcc00;
+    color: #111;
+    transition: .2s;
+}
+
+button:hover {
+    transform: scale(1.07);
+}
+
+#result {
+    margin-top: 30px;
+    min-height: 150px;
+}
+
+.fruit {
+    font-size: 70px;
+}
+
+.fruitName {
+    font-size: 34px;
+    font-weight: bold;
+    margin: 10px;
+}
+
+.joke {
+    color: #ff5555;
+    font-size: 22px;
+    font-weight: bold;
+}
+
+.hidden {
+    display: none;
+}
+
+.shake {
+    animation: shake .5s;
+}
+
+@keyframes shake {
+    0% { transform: rotate(0); }
+    25% { transform: rotate(5deg); }
+    50% { transform: rotate(-5deg); }
+    75% { transform: rotate(5deg); }
+    100% { transform: rotate(0); }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>🍎 Fruit Generator</h1>
+
+    <p class="subtitle">
+        Get your legendary fruit!
+    </p>
+
+    <button onclick="getFruit()">
+        GET A FRUIT
+    </button>
+
+    <div id="result" class="hidden">
+        <div class="fruit" id="emoji">🐉</div>
+        <div class="fruitName" id="fruitName">
+            You got DRAGON!
+        </div>
+        <div class="joke">
+            JUST KIDDING 😂
+        </div>
+    </div>
+
+</div>
+
+<script>
+
+const fruits = [
+    ["DRAGON", "🐉"],
+    ["KITSUNE", "🦊"],
+    ["LEOPARD", "🐆"],
+    ["SPIRIT", "👻"],
+    ["BUDDHA", "🧘"],
+    ["DOUGH", "🍩"],
+    ["VENOM", "☠️"],
+    ["T-REX", "🦖"],
+    ["MAMMOTH", "🦣"],
+    ["CONTROL", "🌀"]
+];
+
+function getFruit() {
+
+    const result = document.getElementById("result");
+    const emoji = document.getElementById("emoji");
+    const fruitName = document.getElementById("fruitName");
+
+    const random = fruits[Math.floor(Math.random() * fruits.length)];
+
+    result.classList.remove("hidden");
+    result.classList.remove("shake");
+
+    void result.offsetWidth;
+
+    emoji.textContent = random[1];
+    fruitName.textContent = "You got " + random[0] + "!";
+
+    result.classList.add("shake");
+}
+
+</script>
+
+</body>
+</html>
